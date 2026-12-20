@@ -1,0 +1,94 @@
+{
+  "schemaVersion": 1,
+  "id": "dacia-sandero-stepway-mk3-2021",
+  "make": "Dacia",
+  "model": "Sandero Stepway",
+  "generation": "Mk3",
+  "years": [
+    2021,
+    2022,
+    2023,
+    2024,
+    2025
+  ],
+  "platform": "Renault-Nissan CMF-B",
+  "engines": [
+    "SCe 65",
+    "TCe 90",
+    "TCe 100 ECO-G (LPG)",
+    "TCe 110"
+  ],
+  "summary": "2021 Dacia Sandero Stepway (Mk3), built on Renault's CMF-B platform. Standard OBD-II reads work normally; a Security Gateway (SGW) can block write, clear or coding requests on some modules.",
+  "buses": [
+    {
+      "name": "HS-CAN",
+      "speedKbps": 500,
+      "pins": "6/14",
+      "reachableWithBasicElm327": true,
+      "notes": "Main diagnostic CAN reachable from the OBD port."
+    }
+  ],
+  "notes": [
+    "Renault-group vehicles are supported by open-source tools such as PyREN / PyClip and EcuTweaker, which document many module addresses.",
+    "Starter UDS PIDs below are examples and marked experimental until verified on a real car."
+  ],
+  "warnings": [
+    "Security Gateway (SGW): on 2021+ Stepways, reading fault codes and live data works normally, but clearing codes, actuator tests or coding on some modules can be blocked at the OBD port. This app does not bypass the gateway."
+  ],
+  "ecus": [
+    {
+      "id": "ECM",
+      "name": "Engine Control Module (injection)",
+      "bus": "HS-CAN",
+      "requestId": "7E0",
+      "responseId": "7E8",
+      "pids": [
+        {
+          "id": "dacia-ecm-rpm",
+          "name": "Engine RPM (Mode 22)",
+          "command": "22F40C",
+          "responsePrefix": "62F40C",
+          "formula": "((A * 256) + B) / 4",
+          "unit": "rpm",
+          "experimental": true
+        },
+        {
+          "id": "dacia-ecm-coolant",
+          "name": "Coolant temperature (Mode 22)",
+          "command": "22F405",
+          "responsePrefix": "62F405",
+          "formula": "A - 40",
+          "unit": "°C",
+          "experimental": true
+        }
+      ]
+    },
+    {
+      "id": "ABS",
+      "name": "ABS / ESC",
+      "bus": "HS-CAN",
+      "requestId": "740",
+      "responseId": "760",
+      "notes": "Renault addressing; verify on the vehicle.",
+      "pids": [
+        {
+          "id": "dacia-abs-speed",
+          "name": "Vehicle speed",
+          "command": "222201",
+          "responsePrefix": "622201",
+          "formula": "((A * 256) + B) / 100",
+          "unit": "km/h",
+          "experimental": true
+        }
+      ]
+    },
+    {
+      "id": "UCH",
+      "name": "UCH (body control unit)",
+      "bus": "HS-CAN",
+      "requestId": "745",
+      "responseId": "765",
+      "notes": "Renault addressing; verify on the vehicle. Some UCH actions may be SGW protected."
+    }
+  ]
+}

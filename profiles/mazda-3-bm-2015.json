@@ -1,0 +1,133 @@
+{
+  "schemaVersion": 1,
+  "id": "mazda-3-bm-2015",
+  "make": "Mazda",
+  "model": "Mazda 3",
+  "generation": "3rd Gen BM/BN",
+  "years": [
+    2014,
+    2015,
+    2016,
+    2017,
+    2018
+  ],
+  "platform": "Mazda SkyActiv",
+  "engines": [
+    "SkyActiv-G 1.5/2.0/2.5 petrol",
+    "SkyActiv-D 1.5/2.2 diesel"
+  ],
+  "summary": "2015 Mazda 3 (BM). Standard OBD-II works on HS-CAN. Body and comfort modules live on a separate MS-CAN bus.",
+  "buses": [
+    {
+      "name": "HS-CAN",
+      "speedKbps": 500,
+      "pins": "6/14",
+      "reachableWithBasicElm327": true,
+      "notes": "Powertrain and chassis: PCM, TCM, ABS/DSC. Standard OBD-II requests (modes 01-0A) are answered here."
+    },
+    {
+      "name": "MS-CAN",
+      "speedKbps": 125,
+      "pins": "3/11",
+      "reachableWithBasicElm327": false,
+      "notes": "Body and comfort: BCM, instrument cluster and similar modules. A basic ELM327 only sees pins 6/14, so MS-CAN needs an adapter with HS/MS-CAN switching (or a modified cable)."
+    }
+  ],
+  "notes": [
+    "A basic ELM327 Bluetooth adapter reaches HS-CAN modules only.",
+    "FORScan (Windows) is a popular free tool for deeper Mazda diagnostics.",
+    "Starter Mode 22 PIDs below are examples and marked experimental until verified on a real car."
+  ],
+  "warnings": [],
+  "ecus": [
+    {
+      "id": "PCM",
+      "name": "Powertrain Control Module",
+      "bus": "HS-CAN",
+      "requestId": "7E0",
+      "responseId": "7E8",
+      "pids": [
+        {
+          "id": "mazda-pcm-rpm",
+          "name": "Engine RPM (Mode 22)",
+          "command": "22F40C",
+          "responsePrefix": "62F40C",
+          "formula": "((A * 256) + B) / 4",
+          "unit": "rpm",
+          "experimental": true,
+          "notes": "UDS mirror of standard PID 010C."
+        },
+        {
+          "id": "mazda-pcm-coolant",
+          "name": "Coolant temperature (Mode 22)",
+          "command": "22F405",
+          "responsePrefix": "62F405",
+          "formula": "A - 40",
+          "unit": "°C",
+          "experimental": true
+        }
+      ]
+    },
+    {
+      "id": "TCM",
+      "name": "Transmission Control Module",
+      "bus": "HS-CAN",
+      "requestId": "7E1",
+      "responseId": "7E9",
+      "notes": "Automatic gearbox models only."
+    },
+    {
+      "id": "ABS",
+      "name": "ABS / DSC Module",
+      "bus": "HS-CAN",
+      "requestId": "760",
+      "responseId": "768",
+      "pids": [
+        {
+          "id": "mazda-abs-wheel-fl",
+          "name": "Front left wheel speed",
+          "command": "222B06",
+          "responsePrefix": "622B06",
+          "formula": "((A * 256) + B) / 100",
+          "unit": "km/h",
+          "experimental": true
+        }
+      ]
+    },
+    {
+      "id": "IC",
+      "name": "Instrument Cluster",
+      "bus": "MS-CAN",
+      "requestId": "720",
+      "responseId": "728",
+      "notes": "On MS-CAN; needs an HS/MS-CAN capable adapter."
+    },
+    {
+      "id": "BCM",
+      "name": "Body Control Module (Front Electronic Module)",
+      "bus": "MS-CAN",
+      "requestId": "726",
+      "responseId": "72E",
+      "notes": "On MS-CAN; needs an HS/MS-CAN capable adapter.",
+      "pids": [
+        {
+          "id": "mazda-bcm-battery",
+          "name": "Battery voltage",
+          "command": "22D100",
+          "responsePrefix": "62D100",
+          "formula": "A / 10",
+          "unit": "V",
+          "experimental": true
+        }
+      ]
+    },
+    {
+      "id": "RCM",
+      "name": "Restraint Control Module (airbags)",
+      "bus": "HS-CAN",
+      "requestId": "737",
+      "responseId": "73F",
+      "notes": "Reading fault codes is fine; never work on airbag wiring with the battery connected."
+    }
+  ]
+}
