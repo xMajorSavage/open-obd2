@@ -16,26 +16,27 @@
     "SkyActiv-G 1.5/2.0/2.5 petrol",
     "SkyActiv-D 1.5/2.2 diesel"
   ],
-  "summary": "2015 Mazda 3 (BM). Standard OBD-II works on HS-CAN. Body and comfort modules live on a separate MS-CAN bus.",
+  "summary": "2015 Mazda 3 (BM). Standard OBD-II and powertrain/chassis UDS work on HS-CAN. Body and comfort modules live on a separate MS-CAN bus.",
   "buses": [
     {
       "name": "HS-CAN",
       "speedKbps": 500,
       "pins": "6/14",
       "reachableWithBasicElm327": true,
-      "notes": "Powertrain and chassis: PCM, TCM, ABS/DSC. Standard OBD-II requests (modes 01-0A) are answered here."
+      "notes": "Powertrain and chassis: PCM, TCM, ABS/DSC, EPS, RCM. Standard OBD-II requests (modes 01-0A) are answered here."
     },
     {
       "name": "MS-CAN",
       "speedKbps": 125,
       "pins": "3/11",
       "reachableWithBasicElm327": false,
-      "notes": "Body and comfort: BCM, instrument cluster and similar modules. A basic ELM327 only sees pins 6/14, so MS-CAN needs an adapter with HS/MS-CAN switching (or a modified cable)."
+      "notes": "Body and comfort: BCM, instrument cluster and similar modules. A basic ELM327 only sees pins 6/14, so MS-CAN needs an adapter with HS/MS-CAN switching (e.g. vLinker / OBDLink MX+)."
     }
   ],
   "notes": [
+    "Verified on a real 2015 Mazda 3 (ISO 15765-4 CAN 11/500) with a Bluetooth Classic ELM327 v1.5.",
     "A basic ELM327 Bluetooth adapter reaches HS-CAN modules only.",
-    "FORScan (Windows) is a popular free tool for deeper Mazda diagnostics.",
+    "FORScan (Windows) is a popular free tool for deeper Mazda MS-CAN diagnostics.",
     "Starter Mode 22 PIDs below are examples and marked experimental until verified on a real car."
   ],
   "warnings": [],
@@ -95,6 +96,22 @@
       ]
     },
     {
+      "id": "EPS",
+      "name": "Electric Power Steering (EPS)",
+      "bus": "HS-CAN",
+      "requestId": "730",
+      "responseId": "738",
+      "notes": "Power steering rack module on HS-CAN."
+    },
+    {
+      "id": "RCM",
+      "name": "Restraint Control Module (Airbags)",
+      "bus": "HS-CAN",
+      "requestId": "737",
+      "responseId": "73F",
+      "notes": "Reading fault codes is safe; never work on airbag wiring with the battery connected."
+    },
+    {
       "id": "IC",
       "name": "Instrument Cluster",
       "bus": "MS-CAN",
@@ -120,14 +137,6 @@
           "experimental": true
         }
       ]
-    },
-    {
-      "id": "RCM",
-      "name": "Restraint Control Module (airbags)",
-      "bus": "HS-CAN",
-      "requestId": "737",
-      "responseId": "73F",
-      "notes": "Reading fault codes is fine; never work on airbag wiring with the battery connected."
     }
   ]
 }

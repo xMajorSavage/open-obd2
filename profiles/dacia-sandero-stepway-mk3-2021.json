@@ -18,27 +18,28 @@
     "TCe 100 ECO-G (LPG)",
     "TCe 110"
   ],
-  "summary": "2021 Dacia Sandero Stepway (Mk3), built on Renault's CMF-B platform. Standard OBD-II reads work normally; a Security Gateway (SGW) can block write, clear or coding requests on some modules.",
+  "summary": "2021 Dacia Sandero Stepway (Mk3), built on Renault's CMF-B platform. Standard OBD-II and UDS fault reading work normally; Renault's Security Gateway (SGW) can block clearing or coding on some modules.",
   "buses": [
     {
       "name": "HS-CAN",
       "speedKbps": 500,
       "pins": "6/14",
       "reachableWithBasicElm327": true,
-      "notes": "Main diagnostic CAN reachable from the OBD port."
+      "notes": "Main diagnostic CAN reachable from the OBD port (behind the Renault SGW on 2021+ Mk3)."
     }
   ],
   "notes": [
-    "Renault-group vehicles are supported by open-source tools such as PyREN / PyClip and EcuTweaker, which document many module addresses.",
+    "Renault-group vehicles are supported by open-source tools such as PyREN / PyClip and EcuTweaker.",
+    "UDS Service 19 02 FF reads module fault codes across ECM, ABS/ESC, UCH, Airbag, Cluster, EPS and HVAC.",
     "Starter UDS PIDs below are examples and marked experimental until verified on a real car."
   ],
   "warnings": [
-    "Security Gateway (SGW): on 2021+ Stepways, reading fault codes and live data works normally, but clearing codes, actuator tests or coding on some modules can be blocked at the OBD port. This app does not bypass the gateway."
+    "Security Gateway (SGW): on 2021+ Stepways, reading fault codes and live data works normally, but clearing codes (UDS 14 FF FF FF), actuator tests or coding on protected modules can return NRC 0x33 (Security Access Denied) at the OBD port."
   ],
   "ecus": [
     {
       "id": "ECM",
-      "name": "Engine Control Module (injection)",
+      "name": "Engine Control Module (Injection)",
       "bus": "HS-CAN",
       "requestId": "7E0",
       "responseId": "7E8",
@@ -69,7 +70,7 @@
       "bus": "HS-CAN",
       "requestId": "740",
       "responseId": "760",
-      "notes": "Renault addressing; verify on the vehicle.",
+      "notes": "Renault CMF-B addressing; clearing may be SGW protected.",
       "pids": [
         {
           "id": "dacia-abs-speed",
@@ -84,11 +85,43 @@
     },
     {
       "id": "UCH",
-      "name": "UCH (body control unit)",
+      "name": "UCH (Body Control Unit)",
       "bus": "HS-CAN",
       "requestId": "745",
       "responseId": "765",
-      "notes": "Renault addressing; verify on the vehicle. Some UCH actions may be SGW protected."
+      "notes": "Renault body controller. Clearing/coding is typically SGW protected."
+    },
+    {
+      "id": "SRS",
+      "name": "Airbag / Restraints (SRS)",
+      "bus": "HS-CAN",
+      "requestId": "752",
+      "responseId": "772",
+      "notes": "Reading fault codes is safe; clearing may be SGW protected."
+    },
+    {
+      "id": "IPC",
+      "name": "Instrument Cluster",
+      "bus": "HS-CAN",
+      "requestId": "743",
+      "responseId": "763",
+      "notes": "Dashboard / cluster module."
+    },
+    {
+      "id": "EPS",
+      "name": "Electric Power Steering (EPS)",
+      "bus": "HS-CAN",
+      "requestId": "742",
+      "responseId": "762",
+      "notes": "Power steering module."
+    },
+    {
+      "id": "HVAC",
+      "name": "Climate / HVAC Control",
+      "bus": "HS-CAN",
+      "requestId": "744",
+      "responseId": "764",
+      "notes": "Automatic climate control models only."
     }
   ]
 }

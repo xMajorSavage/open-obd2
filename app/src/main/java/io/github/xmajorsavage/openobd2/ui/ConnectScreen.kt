@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -62,6 +63,30 @@ fun ConnectScreen(vm: ObdViewModel, state: ObdUiState) {
     ) {
         Text("Open OBD2", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
 
+        // One-tap reconnect card for the last-used adapter
+        val last = state.lastAdapter
+        if (!state.isConnected && last != null) {
+            Card(
+                Modifier.fillMaxWidth(),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
+            ) {
+                Row(
+                    Modifier.fillMaxWidth().padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text("Last adapter", style = MaterialTheme.typography.labelMedium)
+                        Text(last.name, fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleMedium)
+                    }
+                    Spacer(Modifier.width(8.dp))
+                    Button(
+                        onClick = { vm.reconnectLast() },
+                        enabled = !state.busy,
+                    ) { Text("Reconnect") }
+                }
+            }
+        }
+
         // Status card
         Card(
             Modifier.fillMaxWidth(),
@@ -74,13 +99,19 @@ fun ConnectScreen(vm: ObdViewModel, state: ObdUiState) {
             ),
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text("Status: " + state.connectionState.name.lowercase().replaceFirstChar { it.uppercase() }, fontWeight = FontWeight.SemiBold)
+                Text(
+                    "Status: " + state.connectionState.name.lowercase().replaceFirstChar { it.uppercase() },
+                    fontWeight = FontWeight.SemiBold,
+                )
                 Text(state.statusMessage)
                 state.transportName?.let { Text("Adapter: " + it) }
                 state.adapterId?.let { Text("Adapter ID: " + it) }
                 state.protocol?.let { Text("Protocol: " + it) }
                 Text("Battery voltage: " + (state.voltage?.let { "%.1f V".format(it) } ?: "-"))
                 state.vin?.let { Text("VIN: " + it) }
+                if (state.pidDiscoveryDone && state.isConnected) {
+                    Text("Discovered live sensors: " + state.supportedPids.size)
+                }
                 if (state.isConnected) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = { vm.refreshVoltage() }) { Text("Refresh voltage") }
@@ -90,37 +121,46 @@ fun ConnectScreen(vm: ObdViewModel, state: ObdUiState) {
             }
         }
 
-        // Mock
-        SectionCard("Simulator") {
-            Text("Try every screen without an adapter or car. Simulates an idling engine with codes P0300 and P0420.")
-            Button(onClick = { vm.connectMock() }, enabled = !state.busy) { Text("Connect to Mock Simulator") }
-        }
-
-        // Bluetooth Classic
+        // Bluetooth Classic (prioritised with OBD2 devices sorted to top)
         SectionCard("Bluetooth Classic (paired)") {
-            OutlinedButton(onClick = { permissionLauncher.launch(btPermissions) }) { Text("Grant Bluetooth permission / refresh") }
+            OutlinedButton(onClick = { permissionLauncher.launch(btPermissions) }) {
+                Text("Grant Bluetooth permission / refresh")
+            }
             val paired = remember(permissionTick, state.connectionState) { vm.pairedClassicDevices() }
             if (paired.isEmpty()) {
                 Text("No paired devices found. Pair your adapter in Android Bluetooth settings first (PIN is often 1234 or 0000).")
             }
             paired.forEach { d ->
                 HorizontalDivider()
-                DeviceRow(d.name, d.address, enabled = !state.busy) { vm.connectClassic(d) }
+                DeviceRow(d.name, d.address, likelyObd = d.likelyObd, enabled = !state.busy) {
+                    vm.connectClassic(d)
+                }
             }
+        }
+
+        // Mock simulator
+        SectionCard("Mock Simulator") {
+            Text("Try every feature without a car: 30+ auto-discovered sensors, live graphs, Freeze Frame, MOT Readiness, UDS multi-module scan and Renault SGW lock demo.")
+            Button(onClick = { vm.connectMock() }, enabled = !state.busy) { Text("Connect to Mock Simulator") }
         }
 
         // BLE
         SectionCard("Bluetooth Low Energy (BLE)") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Button(onClick = {
-                    permissionLauncher.launch(btPermissions)
-                    vm.startBleScan()
-                }, enabled = !state.bleScanning) { Text(if (state.bleScanning) "Scanning..." else "Scan for BLE adapters") }
+                Button(
+                    onClick = {
+                        permissionLauncher.launch(btPermissions)
+                        vm.startBleScan()
+                    },
+                    enabled = !state.bleScanning,
+                ) { Text(if (state.bleScanning) "Scanning..." else "Scan for BLE adapters") }
                 if (state.bleScanning) OutlinedButton(onClick = { vm.stopBleScan() }) { Text("Stop") }
             }
             state.bleDevices.forEach { d ->
                 HorizontalDivider()
-                DeviceRow(d.name, d.address, enabled = !state.busy) { vm.connectBle(d) }
+                DeviceRow(d.name, d.address, likelyObd = d.likelyObd, enabled = !state.busy) {
+                    vm.connectBle(d)
+                }
             }
         }
 
@@ -163,10 +203,21 @@ private fun SectionCard(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun DeviceRow(name: String, address: String, enabled: Boolean, onConnect: () -> Unit) {
+private fun DeviceRow(
+    name: String,
+    address: String,
+    likelyObd: Boolean,
+    enabled: Boolean,
+    onConnect: () -> Unit,
+) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.weight(1f)) {
-            Text(name, fontWeight = FontWeight.Medium)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(name, fontWeight = FontWeight.Medium)
+                if (likelyObd) {
+                    AssistChip(onClick = onConnect, label = { Text("OBD2") })
+                }
+            }
             Text(address, style = MaterialTheme.typography.bodySmall)
         }
         Spacer(Modifier.width(8.dp))

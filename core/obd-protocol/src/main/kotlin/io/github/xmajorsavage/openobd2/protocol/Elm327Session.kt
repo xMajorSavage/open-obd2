@@ -50,6 +50,10 @@ class Elm327Session(val transport: ObdTransport) {
     /** Sends a raw command and returns the cleaned response. */
     suspend fun send(command: String): ObdResponse = mutex.withLock { sendLocked(command) }
 
+    /** Runs a block of commands atomically while holding the session mutex. */
+    suspend fun <T> withExclusiveAccess(block: suspend (sendRaw: suspend (String) -> ObdResponse) -> T): T =
+        mutex.withLock { block(::sendLocked) }
+
     private suspend fun sendLocked(command: String): ObdResponse {
         val raw = transport.sendCommand(command)
         val lines = cleanResponse(raw, command)
@@ -58,7 +62,11 @@ class Elm327Session(val transport: ObdTransport) {
         return ObdResponse.Ok(lines)
     }
 
-    /** Runs the standard adapter initialisation sequence. */
+    /**
+     * Runs the standard adapter initialisation sequence.
+     * Sends "0100" before "ATDP" so the adapter locks onto the vehicle's actual CAN/KWP
+     * protocol and reports e.g. "ISO 15765-4 (CAN 11/500)" instead of just "AUTO".
+     */
     suspend fun initialize(): InitResult = mutex.withLock {
         val log = mutableListOf<String>()
         var ok = true
@@ -70,9 +78,14 @@ class Elm327Session(val transport: ObdTransport) {
             }
             if (r is ObdResponse.Error) ok = false
         }
-        val id = log.firstOrNull { it.startsWith("ATZ") }?.substringAfter("-> ")?.takeIf { it.isNotBlank() && !it.contains('_') }
+        val id = log.firstOrNull { it.startsWith("ATZ") }
+            ?.substringAfter("-> ")
+            ?.takeIf { it.isNotBlank() && !it.contains('_') }
         val voltage = readVoltageLocked()
-        val protocol = (sendLocked("ATDP") as? ObdResponse.Ok)?.text
+        // Trigger auto-protocol detection before reading ATDP
+        sendLocked("0100")
+        val rawProtocol = (sendLocked("ATDP") as? ObdResponse.Ok)?.text
+        val protocol = rawProtocol?.let { formatProtocol(it) }
         InitResult(ok, id, voltage, protocol, log)
     }
 
@@ -92,6 +105,16 @@ class Elm327Session(val transport: ObdTransport) {
         fun parseVoltage(text: String): Double? =
             VOLTAGE_REGEX.find(text)?.groupValues?.get(1)?.toDoubleOrNull()
 
+        /** Cleans an ATDP string such as "AUTO, ISO 15765-4 (CAN 11/500)" -> "ISO 15765-4 (CAN 11/500)". */
+        fun formatProtocol(raw: String): String {
+            val trimmed = raw.trim()
+            return if (trimmed.startsWith("AUTO,", ignoreCase = true)) {
+                trimmed.substringAfter(",").trim().ifEmpty { trimmed }
+            } else {
+                trimmed
+            }
+        }
+
         /**
          * Splits a raw ELM327 response into clean lines: removes the '>' prompt, NUL
          * characters, the echoed command and blank lines.
@@ -99,7 +122,7 @@ class Elm327Session(val transport: ObdTransport) {
         fun cleanResponse(raw: String, command: String? = null): List<String> {
             val cmd = command?.replace(" ", "")?.uppercase()
             return raw
-                .replace("\\u0000", "")
+                .replace("\u0000", "")
                 .replace(">", "")
                 .split('\r', '\n')
                 .map { it.trim() }

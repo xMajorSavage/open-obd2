@@ -27,7 +27,7 @@ import io.github.xmajorsavage.openobd2.ObdViewModel
 
 private enum class Tab(val route: String, val label: String, val icon: ImageVector) {
     CONNECT("connect", "Connect", Icons.Filled.Bluetooth),
-    CODES("codes", "Fault Codes", Icons.Filled.Warning),
+    FAULTS("codes", "Faults", Icons.Filled.Warning),
     LIVE("live", "Live Data", Icons.Filled.Speed),
     TERMINAL("terminal", "Terminal", Icons.Filled.Terminal),
     PROFILES("profiles", "Profiles", Icons.Filled.DirectionsCar),
@@ -54,7 +54,7 @@ fun OpenObd2App(vm: ObdViewModel = viewModel()) {
                             }
                         },
                         icon = { Icon(tab.icon, contentDescription = tab.label) },
-                        label = { Text(tab.label, maxLines = 1) },
+                        label = { Text(tab.label, maxLines = 1, softWrap = false) },
                     )
                 }
             }
@@ -66,10 +66,10 @@ fun OpenObd2App(vm: ObdViewModel = viewModel()) {
             modifier = Modifier.padding(padding),
         ) {
             composable(Tab.CONNECT.route) { ConnectScreen(vm, state) }
-            composable(Tab.CODES.route) { FaultCodesScreen(vm, state) }
+            composable(Tab.FAULTS.route) { FaultCodesScreen(vm, state) }
             composable(Tab.LIVE.route) { LiveDataScreen(vm, state) }
             composable(Tab.TERMINAL.route) { TerminalScreen(vm, state) }
-            composable(Tab.PROFILES.route) { ProfilesScreen(state) }
+            composable(Tab.PROFILES.route) { ProfilesScreen(vm, state) }
         }
     }
 }
